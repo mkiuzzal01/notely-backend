@@ -49,6 +49,38 @@ class QueryBuilder<T> {
     }
 
     // 4. Paginate method
-    
+    paginate() {
+        const page = Number(this.query?.page) || 1;
+        const limit = Number(this.query?.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        this.modelQuery = this.modelQuery.skip(skip).limit(limit);
+        return this;
+    }
+
+    // 5. Field limiting
+    fields() {
+        const fields =
+            (this.query.fields as string)?.split(',')?.join(' ') || '-__v';
+        this.modelQuery = this.modelQuery.select(fields);
+        return this;
+    }
+
+    // 6. Pagination Metadata Generator
+    async countTotal() {
+        const totalQueries = this.modelQuery.getFilter();
+        const total = await this.modelQuery.model.countDocuments(totalQueries);
+        const page = Number(this.query?.page) || 1;
+        const limit = Number(this.query?.limit) || 10;
+        const totalPages = Math.ceil(total / limit);
+
+        return {
+            total,
+            limit,
+            page,
+            totalPages,
+        };
+    }
 }
+
 export default QueryBuilder;
