@@ -58,5 +58,47 @@ userSchema.post('save', function (doc) {
 });
 
 //check password is match:
+userSchema.statics.isPasswordMatch = async function (
+    plaintextPassword,
+    hashedPassword,
+) {
+    return await bcrypt.compare(plaintextPassword, hashedPassword);
+};
 
-export const User = model<IUser, UserModel>('User', userSchema);
+//for create user slug:
+userSchema.pre('save', function () {
+    if (this.isModified('name')) {
+        this.slug =
+            `${this.name}-${this.email}`
+                .toLowerCase()
+                .replace(/ /g, '-');
+    }
+});
+
+//for update user slug:
+userSchema.pre('findOneAndUpdate', function () {
+    const update = this.getUpdate();
+    if (
+        update &&
+        typeof update === 'object' &&
+        !Array.isArray(update) &&
+        'name' in update
+    ) {
+        (update as Record<string, unknown>).slug =
+            `${update.name}-${update.email}`
+                .toLowerCase()
+                .replace(/ /g, '-');
+        this.setUpdate(update);
+    }
+});
+
+//check password change time and jwt token issue time:
+userSchema.statics.isJwtIssuedBeforePasswordChange = async function (
+    passwordChangeTime: Date,
+    tokenIssuedTime: number,
+) {
+    const passChangeTime = passwordChangeTime?.getTime() / 1000;
+    return passChangeTime > tokenIssuedTime;
+};
+
+export const User = model<IUser, userModel>('User', userSchema);
