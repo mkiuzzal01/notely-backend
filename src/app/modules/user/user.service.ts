@@ -40,7 +40,30 @@ const updateUserIntoDB = async (id: string, payload: Partial<IUser>) => {
   return result;
 };
 
+const deleteUSerFromDB = async (id: string) => {
+  const isExists = await User.findById(id);
+  if (!isExists) {
+    throw new AppError(status.NOT_FOUND, 'User not found');
+  }
+  await User.findOneAndUpdate(
+    { _id: id },
+    { isDeleted: true },
+    { new: true, runValidators: true },
+  );
+  return null;
+};
+
+const getSingleUserFromDB = async (slug: string) => {
+  const isExists = await User.findOne({ slug }).select('-password');
+  if (!isExists) {
+    throw new AppError(status.NOT_FOUND, 'User not found');
+  }
+  return isExists;
+};
+
 export const userService = {
   createUserIntoDB,
   updateUserIntoDB,
+  deleteUSerFromDB,
+  getSingleUserFromDB,
 };
