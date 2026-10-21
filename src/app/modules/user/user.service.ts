@@ -61,9 +61,58 @@ const getSingleUserFromDB = async (slug: string) => {
   return isExists;
 };
 
+const getAllUsersFromDB = async (query: Record<string, unknown>) => {
+  const userQuery = new QueryBuilder(
+    User.find({ isDeleted: { $ne: true } }).select('-password'), query).filter().search(userSearchableFields).sort().paginate();
+
+  const meta = await userQuery.countTotal();
+  const result = await userQuery.modelQuery;
+
+  return { result, meta };
+};
+
+const groupUsersByInterests = async () => {
+  const pipeline = [
+    { $unwind: '$interests' },
+    {
+      $group: {
+        _id: '$interests',
+        users: { $push: { _id: '$_id', name: '$name', email: '$email' } },
+      },
+    },
+    { $project: { interest: '$_id', users: 1, _id: 0 } },
+  ];
+
+  const result = await User.aggregate(pipeline);
+  return result;
+};
+
+const getUserWithPosts = async (userId: string) => {
+  const pipeline = [
+    { $match: { _id: new Types.ObjectId(userId) } },
+    {
+      $lookup: {
+        from: 'posts',
+        localField: '_id',
+        foreignField: 'userId',
+        as: 'userPosts',
+      },
+    },
+  ];
+
+  const result = await User.aggregate(pipeline);
+  if (!result || result.length === 0) {
+    throw new AppError(status.NOT_FOUND, 'User not found');
+  }
+  return result[0];
+};
+
 export const userService = {
   createUserIntoDB,
   updateUserIntoDB,
   deleteUSerFromDB,
   getSingleUserFromDB,
+  getAllUsersFromDB,
+  groupUsersByInterests,
+  getUserWithPosts,
 };
