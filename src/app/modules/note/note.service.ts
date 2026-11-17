@@ -50,7 +50,55 @@ const updateNoteIntoDB = async (id: string, payload: Partial<INote>, currentUser
   return result;
 };
 
+const deleteNoteFromDB = async (id: string, currentUser: { id: string; role?: string }) => {
+  const isExists = await Note.findById(id);
+  if (!isExists) {
+    throw new AppError(status.NOT_FOUND, 'Note not found');
+  }
+
+  // ownership check for non-admins
+  if (currentUser?.role !== 'admin' && currentUser?.role !== 'superAdmin') {
+    if (isExists.userId.toString() !== currentUser.id) {
+      throw new AppError(status.UNAUTHORIZED, 'You are not allowed to delete this note');
+    }
+  }
+
+  await Note.findOneAndUpdate(
+    { _id: id },
+    { isDeleted: true },
+    { new: true, runValidators: true },
+  );
+  return null;
+};
+
+const getSingleNoteFromDB = async (slug: string, currentUser?: { id: string; role?: string }) => {
+  const isExists = await Note.findOne({ slug }).populate('userId', 'name email');
+  if (!isExists) {
+    throw new AppError(status.NOT_FOUND, 'Note not found');
+  }
+
+  if (currentUser && currentUser?.role !== 'admin' && currentUser?.role !== 'superAdmin') {
+    if (isExists.userId.toString() !== currentUser.id) {
+      throw new AppError(status.UNAUTHORIZED, 'You are not allowed to view this note');
+    }
+  }
+
+  return isExists;
+};
+
+const getAllNotesFromDB = async (query: Record<string, unknown>) => {
+  const noteQuery = new QueryBuilder(Note.find({ isDeleted: { $ne: true } }).populate('userId', 'name email'), query).filter().search(noteSearchableFields).sort().paginate();
+
+  const meta = await noteQuery.countTotal();
+  const result = await noteQuery.modelQuery;
+
+  return { result, meta };
+};
+
 export default {
   createNoteIntoDB,
   updateNoteIntoDB,
+  deleteNoteFromDB,
+  getSingleNoteFromDB,
+  getAllNotesFromDB,
 };
