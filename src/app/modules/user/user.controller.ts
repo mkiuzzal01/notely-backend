@@ -88,3 +88,4 @@ export const userController = {
   groupUsersByInterests,
   getUserWithPosts,
 };
+// Align user response format
