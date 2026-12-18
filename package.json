@@ -21,9 +21,9 @@
     "express": "^5.2.1",
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.9.2",
-    "nodemailer": "^9.0.5",
-    "zod": "^4.4.3"
+    "mongoose": "^9.12.2",
+    "nodemailer": "^10.1.4",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
